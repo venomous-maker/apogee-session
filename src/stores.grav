@@ -1,7 +1,7 @@
 // stores.grav — where sessions are kept: in memory (one process: tests,
 // development), in files (one per session), or in Redis.
 import "std"
-import "grav-redis"
+import { RedisConnection } from "grav-redis"
 import "session.grav"
 
 namespace apogee {

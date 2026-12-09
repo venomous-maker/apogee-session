@@ -11,7 +11,7 @@
 // Values are plain (null, bool, numbers, strings, Array<any>,
 // HashMap<string, any>): the session is stored as JSON.
 import "std"
-import "apogee-http"
+import { FlashStore, JsonWriter, OldInputStore, Plain, TokenStore } from "apogee-http"
 
 namespace apogee {
 
@@ -127,7 +127,7 @@ namespace apogee {
             self.start();
             for (k in self.list("_flash.old")) { self.forget(k); }
             let fresh = self.list("_flash.new");
-            if (fresh.size() == 0 && self.list("_flash.old").size() == 0) { return; }
+            if (fresh.isEmpty() && self.list("_flash.old").isEmpty()) { return; }
             let old = new Array<any>();
             for (k in fresh) { old.push(k); }
             self.put("_flash.old", old);
