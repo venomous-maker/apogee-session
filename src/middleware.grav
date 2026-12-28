@@ -48,11 +48,12 @@ namespace apogee {
             return new Session(self.store, id, self.cookieName).start();
         }
         fn cookieFor(s: Session, req: Request) -> Cookie {
-            self.jar.path = self.path;
-            self.jar.domain = self.domain;
-            self.jar.sameSite = self.sameSite;
-            self.jar.secure = self.secure == null ? req.isSecure() : self.secure!;
-            return self.jar.make(self.cookieName, s.id, self.expireOnClose ? 0 : self.lifetimeMinutes);
+            // (set on the cookie, not on the jar: requests on other threads share the jar)
+            let secure = self.secure == null ? req.isSecure() : self.secure!;
+            let c = self.jar.make(self.cookieName, s.id, self.expireOnClose ? 0 : self.lifetimeMinutes)
+                        .withPath(self.path).withSameSite(self.sameSite).secure(secure);
+            if (self.domain != "") { c.withDomain(self.domain); }
+            return c;
         }
         fn maybeCollect() {
             if (self.gcLottery <= 0) { return; }
