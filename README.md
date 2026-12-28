@@ -17,7 +17,7 @@ router.middlewareGroup("web", ["session", "csrf"])
 let s = req.session as Session
 s.put("cart", items)  s.get("cart")  s.push("cart", item)  s.increment("visits")  s.pull("coupon")
 s.flash("status", "Saved!")      // the next request only
-s.now("toast", "...")            // this request only;  s.reflash()  s.keep(["status"])
+s.now("toast", "...")            // this request only;  s.reflash()  s.keep("status")
 s.regenerate()                   // a new id on sign-in (no session fixation)
 s.invalidate()                   // emptied, with a new id, on sign-out
 s.token()                        // the CSRF token
