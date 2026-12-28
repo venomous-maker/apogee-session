@@ -162,3 +162,40 @@ test "a failed form redirects back, with its errors and old input (not the passw
     assertEq(browse(k, jar, "GET", "/signup").body(), "||-")              // flash is gone the request after
     assertEq(token != "", true)
 }
+
+test "forgetMany and keep take their keys one by one too" {
+    let store = new MemorySessionStore()
+    let s = new Session(store).start()
+    s.put("a", 1); s.put("b", 2); s.put("c", 3)
+    s.forgetMany("a", "b")
+    s.forgetMany(["c"])
+    assertEq("${s.has("a")} ${s.has("b")} ${s.has("c")}", "false false false")
+    s.flash("x", 1); s.flash("y", 2); s.flash("z", 3)
+    s.ageFlashData(); s.save(60)
+    let s2 = new Session(store, s.id).start()
+    s2.keep("x", "y")
+    s2.ageFlashData(); s2.save(60)
+    let s3 = new Session(store, s.id).start()
+    assertEq("${s3.has("x")} ${s3.has("y")} ${s3.has("z")}", "true true false")
+}
+
+test "requests on several threads each get their own cookie settings" {
+    let m = new SessionManager(new MemorySessionStore(), "test-app-key")
+    m.domain = "example.test"
+    m.sameSite = "Strict"
+    let wrong = new AtomicInt(0)
+    let threads = new Array<Thread>()
+    for (t in 0..4) {
+        let https = t % 2 == 0
+        threads.push(Thread.spawn(fn() {
+            Request.make("GET", "/")
+            for (i in 0..300) {
+                let req = Request.make("GET", https ? "https://example.test/" : "http://example.test/")
+                let c = m.cookieFor(m.sessionFor(req), req)
+                if (c.isSecure != req.isSecure() || c.domain != "example.test" || c.sameSite != "Strict") { wrong.increment() }
+            }
+        }))
+    }
+    for (t in threads) { t.join() }
+    assertEq(wrong.get(), 0 as long)
+}

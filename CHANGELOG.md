@@ -6,6 +6,22 @@ compiler versions it builds with.
 
 ## Unreleased
 
+### Requirements
+
+- Needs grav 1.24.0 or later, for variadic methods.
+
+### Added
+
+- `Session.keep("a", "b")` and `Session.forgetMany("a", "b")`: keys one by one, beside the
+  forms that take a list.
+- `bench/session.grav`.
+
+### Fixed
+
+- Making a session's cookie wrote its path, domain, `SameSite` and `Secure` on a jar every
+  thread shares: requests served at the same time raced on them, and an HTTPS request's
+  cookie could go out without `Secure` (or an HTTP one's with it).
+
 ## 0.2.5 (2026-12-15)
 
 - Dependencies moved to their new releases: apogee-validation 0.3.0.

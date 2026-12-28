@@ -99,6 +99,7 @@ namespace apogee {
         fn pull(key: string, fallback: any = null) -> any { let v = self.get(key, fallback); self.forget(key); return v; }
         fn forget(key: string) { self.start(); if (self.data.containsKey(key)) { self.data.remove(key); self.dirty = true; } }
         fn forgetMany(keys: Array<string>) { for (k in keys) { self.forget(k); } }
+        fn forgetMany(...keys: string) { for (k in keys) { self.forget(k); } }
         // Everything but the CSRF token.
         fn flush() { self.start(); let t = self.token(); self.data = new HashMap<string, any>(); self.data.put("_token", t); self.dirty = true; }
         // The value at `key`, or `make()`'s, stored.
@@ -121,13 +122,17 @@ namespace apogee {
         fn now(key: string, value: any) { self.put(key, value); self.listAdd("_flash.old", key); }
         // Keeps all of this request's flash data for one more request.
         fn reflash() { for (k in self.list("_flash.old")) { self.listAdd("_flash.new", k); } self.put("_flash.old", new Array<any>()); }
-        fn keep(keys: Array<string>) { for (k in keys) { self.listAdd("_flash.new", k); self.listRemove("_flash.old", k); } }
+        // Keeps these for one more request.
+        fn keep(keys: Array<string>) { for (k in keys) { self.keepOne(k); } }
+        fn keep(...keys: string) { for (k in keys) { self.keepOne(k); } }
+        private fn keepOne(key: string) { self.listAdd("_flash.new", key); self.listRemove("_flash.old", key); }
         // (done once per request, before saving: last request's flash goes, this one's ages)
         fn ageFlashData() {
             self.start();
-            for (k in self.list("_flash.old")) { self.forget(k); }
+            let gone = self.list("_flash.old");
+            for (k in gone) { self.forget(k); }
             let fresh = self.list("_flash.new");
-            if (fresh.isEmpty() && self.list("_flash.old").isEmpty()) { return; }
+            if (fresh.isEmpty() && gone.isEmpty()) { return; }
             let old = new Array<any>();
             for (k in fresh) { old.push(k); }
             self.put("_flash.old", old);
