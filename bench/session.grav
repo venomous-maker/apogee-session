@@ -1,0 +1,22 @@
+// grav bench bench/session.grav — a session's part of a request, in memory.
+import "std"
+import "std/net"
+import "../src/all.grav"
+use apogee.*
+
+class B {
+    static m: SessionManager = new SessionManager(new MemorySessionStore(), "app-key")
+    static cookie: string = ""
+    static n: long = 0
+    static fn once() {
+        let req = Request.make("GET", "/")
+        if (B.cookie != "") { req.http.headers.set("Cookie", "apogee_session=" + B.cookie) }
+        let s = B.m.sessionFor(req)
+        B.n += s.increment("n")
+        s.ageFlashData()
+        s.save(60)
+        let c = B.m.cookieFor(s, req)
+        B.cookie = c.value
+    }
+}
+bench "read, change, save, cookie" { B.once() }
